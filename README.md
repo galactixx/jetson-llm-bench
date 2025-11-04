@@ -38,7 +38,7 @@ pip install --no-cache-dir \
 Install specific versions of transformers and pillow libraries.
 
 ```bash
-pip install transformers==4.46.3 pillow==10.4.0
+pip install transformers==4.46.3 pillow==10.4.0 accelerate==0.26.0
 ```
 
 ## Reset Virtual Environment
