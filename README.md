@@ -16,21 +16,21 @@ source venv38/bin/activate
 Keep your package installer up to date to avoid install issues.
 
 ```bash
-pip3 install --upgrade pip
+pip install --upgrade pip
 ```
 
 #### Uninstall existing torch packages
 Remove any existing torch-related packages before installing fresh versions.
 
 ```bash
-python -m pip uninstall -y torch torchvision torchaudio
+pip uninstall -y torch torchvision torchaudio
 ```
 
 #### Install NVIDIA PyTorch wheel
 Install the NVIDIA PyTorch wheel that is compatible with CUDA for JetPack 5.1.2.
 
 ```bash
-python -m pip install --no-cache-dir \
+pip install --no-cache-dir \
   https://developer.download.nvidia.com/compute/redist/jp/v512/pytorch/torch-2.1.0a0+41361538.nv23.06-cp38-cp38-linux_aarch64.whl
 ```
 
