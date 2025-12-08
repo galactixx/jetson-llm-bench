@@ -5,7 +5,7 @@ import onnx
 import torch
 from onnx import shape_inference
 from onnxsim import simplify
-from transformers import AutoModelForVision2Seq, AutoProcessor
+from transformers import AutoModelForVision2Seq
 
 
 def encoder_export(
