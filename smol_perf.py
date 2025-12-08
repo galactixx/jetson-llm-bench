@@ -1,23 +1,21 @@
 #!/usr/bin/env python3
-import gc
 import argparse
 import contextlib
+import gc
 import os
 import time
 from dataclasses import dataclass
-from typing import Any, Dict, List, Literal, Optional, Sequence, Generator
+from typing import Any, Dict, Generator, List, Literal, Sequence
 
 import matplotlib.pyplot as plt
 import numpy as np
 import onnxruntime as ort
 import torch
 from PIL.Image import Image
+from smol_onnx_encoder_export import encoder_export
 from transformers import AutoModelForVision2Seq, AutoProcessor
 from transformers.image_utils import load_image
 from transformers.modeling_outputs import BaseModelOutput
-
-from build_int_cache import build_int8_calibration_cache
-from smol_onnx_encoder_export import encoder_export
 
 MAX_BATCH = 64
 
@@ -219,9 +217,7 @@ def batch_benchmark(
     return results
 
 
-def init_onnx_session(
-    args: argparse.Namespace, cache_file: Optional[str]
-) -> ort.InferenceSession:
+def init_onnx_session(args: argparse.Namespace) -> ort.InferenceSession:
     trt_options = {
         "trt_engine_cache_enable": True,
         "trt_engine_cache_path": "./trt_engine_cache",
@@ -231,13 +227,8 @@ def init_onnx_session(
         "trt_builder_optimization_level": 1,
         "trt_dla_enable": False,
         "trt_layer_norm_fp32_fallback": True,
-        "trt_fp16_enable": True
-}
-
-    if args.quantization:
-        trt_options["trt_int8_enable"] = True
-        trt_options["trt_int8_use_native_calibration_table"] = True
-        trt_options["trt_int8_calibration_table_name"] = cache_file
+        "trt_fp16_enable": True,
+    }
 
     so = ort.SessionOptions()
     so.graph_optimization_level = ort.GraphOptimizationLevel.ORT_ENABLE_ALL
@@ -298,19 +289,12 @@ if __name__ == "__main__":
         help="The path in which the benchmark plots will be saved.",
     )
     parser.add_argument(
-        "--quantization",
-        action="store_true",
-        help="Enable INT8 (TensorRT calibration + INT8 engine).",
-    )
-    parser.add_argument(
         "--silence",
         action="store_true",
         help="Whether to silence errors and warnings from the stdout..",
     )
 
     args = parser.parse_args()
-    if args.quantization:
-        args.precision = "fp32"
 
     if not os.path.exists(args.path):
         raise ValueError("path to save graphs must exist")
@@ -346,16 +330,7 @@ if __name__ == "__main__":
 
         cache_dir = "./trt_engine_cache"
         os.makedirs(cache_dir, exist_ok=True)
-        cache_file = None
-        if args.quantization:
-            cache_file = "smol_int8.cache"
-            build_int8_calibration_cache(
-                onnx_path=args.onnxpath,
-                resolution=args.resolution,
-                cache_path=os.path.join(cache_dir, cache_file),
-            )
-
-        onnx_vision_session = init_onnx_session(args=args, cache_file=cache_file)
+        onnx_vision_session = init_onnx_session(args=args)
 
         model.model.vision_model = OnnxVisionModel(onnx_vision_session, ftype)
         opt_latencies = batch_benchmark(model=model, args=args, baseline=False)
@@ -363,4 +338,4 @@ if __name__ == "__main__":
 
         # plot and save a scatter plot of all the benchmark results
         save_path = os.path.join(args.path, "smol-vlm-instruct-latencies-scatter.png")
-        plot_latencies(base_latencies, opt_latencies, save_path=save_path)                                                       
+        plot_latencies(base_latencies, opt_latencies, save_path=save_path)
